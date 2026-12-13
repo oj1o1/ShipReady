@@ -39,7 +39,10 @@ def test_bad_release_is_rolled_back_and_ops_agent_restarts(sample):
         assert cloud.prod("invoice-review")["version"] == 1
 
         prod = cloud.prod("invoice-review")
-        os.killpg(os.getpgid(prod["pid"]), signal.SIGKILL)
+        if hasattr(os, "killpg"):
+            os.killpg(os.getpgid(prod["pid"]), signal.SIGKILL)
+        else:
+            os.kill(prod["pid"], signal.SIGTERM)
         time.sleep(0.5)
         inc = OpsAgent().check("invoice-review")
         assert inc and inc.resolved
