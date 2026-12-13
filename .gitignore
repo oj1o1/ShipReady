@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.shipready/
+demo-run/
+appbench-runs/
+*.db
+.venv/
+.env
+.env.*
+*.env

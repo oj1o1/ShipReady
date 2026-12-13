@@ -1,0 +1,9 @@
+{
+  "_note": "Small offline snapshot of real advisories so shipready runs without network. For live data, run osv-scanner (https://osv.dev) and feed its JSON to `shipready scan --osv`.",
+  "flask": [{"fixed": "2.2.5", "id": "CVE-2023-30861", "severity": "high", "summary": "Session cookie can be cached and shown to another user behind some proxies"}],
+  "requests": [{"fixed": "2.32.0", "id": "CVE-2024-35195", "severity": "medium", "summary": "Certificate checks can stay turned off for later requests in the same session"}],
+  "jinja2": [{"fixed": "3.1.4", "id": "CVE-2024-34064", "severity": "medium", "summary": "Attribute injection through crafted keys in the xmlattr filter"}],
+  "fastapi": [{"fixed": "0.109.1", "id": "CVE-2024-24762", "severity": "high", "summary": "A crafted form upload can freeze the server (ReDoS in form parsing)"}],
+  "werkzeug": [{"fixed": "3.0.3", "id": "CVE-2024-34069", "severity": "high", "summary": "The debugger can be abused to run code on the server"}],
+  "urllib3": [{"fixed": "2.2.2", "id": "CVE-2024-37891", "severity": "medium", "summary": "Proxy credentials can leak on cross-origin redirects"}]
+}

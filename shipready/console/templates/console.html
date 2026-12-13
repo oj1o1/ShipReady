@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shipready · IT console</title>
+<style>
+  :root { --ink:#16202b; --muted:#5d6b7a; --line:#e3e8ee; --bg:#f6f8fa; --accent:#1f3a5f;
+          --ok:#1d7a4f; --okbg:#e3f4ea; --warn:#9a6400; --warnbg:#fdf2dc; --bad:#b42318; --badbg:#fde7e5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:16px 32px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; } header h1 span { color:var(--muted); font-weight:400; }
+  main { max-width:1180px; margin:0 auto; padding:24px 32px 64px; }
+  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:24px; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .tile b { display:block; font-size:24px; } .tile small { color:var(--muted); }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; margin-bottom:20px; }
+  section h2 { font-size:15px; margin:0; padding:14px 18px; border-bottom:1px solid var(--line); }
+  section p.lead { margin:0; padding:10px 18px 0; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:9px 18px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  tr:last-child td { border-bottom:none; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:99px; font-size:12px; font-weight:500; }
+  .allowed,.resolved,.promoted,.live,.approved { background:var(--okbg); color:var(--ok); }
+  .held,.waiting { background:var(--warnbg); color:var(--warn); }
+  .blocked,.denied,.open,.escalated { background:var(--badbg); color:var(--bad); }
+  .muted { color:var(--muted); } .empty { padding:14px 18px; color:var(--muted); }
+  .bar { height:6px; background:var(--line); border-radius:3px; width:120px; margin-top:4px; }
+  .bar i { display:block; height:6px; border-radius:3px; background:var(--accent); }
+  form { display:inline; } button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button.yes { border-color:var(--ok); color:var(--ok); } button.no { border-color:var(--bad); color:var(--bad); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  code { font-size:12px; background:var(--bg); padding:1px 5px; border-radius:4px; }
+  ol.tl { margin:6px 0 0 18px; padding:0; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>shipready <span>· IT console</span></h1>
+  <div class="muted">Signed in as {{ user.name }} ({{ user.email }})</div>
+</header>
+<main>
+  <div class="tiles">
+    <div class="tile"><b>{{ totals.apps }}</b><small>apps built by employees</small></div>
+    <div class="tile"><b>{{ totals.live }}</b><small>live in your cloud</small></div>
+    <div class="tile"><b>{{ totals.fixed }}</b><small>problems fixed automatically</small></div>
+    <div class="tile"><b>{{ totals.waiting }}</b><small>waiting for a person</small></div>
+    <div class="tile"><b>{{ totals.blocked }}</b><small>agent actions stopped</small></div>
+    <div class="tile"><b>${{ '%.4f' % totals.spend }}</b><small>AI spend, last 30 days</small></div>
+  </div>
+
+  <section>
+    <h2>Review queue</h2>
+    <p class="lead">Anything that widens access, accepts a risk or needs human judgement waits here.</p>
+    {% if queue %}
+    <table>
+      <tr><th>Request</th><th>App</th><th>Why it's here</th><th>From</th><th></th></tr>
+      {% for r in queue %}
+      <tr>
+        <td><span class="pill waiting">{{ r.kind }}</span> {{ r.summary }}</td>
+        <td>{{ r.app }}</td>
+        <td class="muted">{{ r.why }}</td>
+        <td class="muted">{{ r.requested_by }}<br>{{ r.ago }}</td>
+        <td style="white-space:nowrap">
+          <form method="post" action="/requests/{{ r.id }}"><button class="yes" name="decision" value="approve">Approve</button></form>
+          <form method="post" action="/requests/{{ r.id }}"><button class="no" name="decision" value="deny">Deny</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">Nothing is waiting.</div>{% endif %}
+  </section>
+
+  <section>
+    <h2>Apps</h2>
+    {% if apps %}
+    <table>
+      <tr><th>App</th><th>Owner</th><th>Shared with</th><th>Release</th><th>Fixed / open</th><th>AI spend vs budget</th></tr>
+      {% for a in apps %}
+      <tr>
+        <td><b>{{ a.name }}</b><br><span class="muted">{{ a.framework }}</span></td>
+        <td>{{ a.owner }}</td>
+        <td>{{ a.groups|join(', ') or 'private' }}</td>
+        <td><span class="pill {{ 'live' if a.live != 'not live' else 'waiting' }}">{{ a.live }}</span></td>
+        <td>{{ a.fixed }} fixed · {{ a.open }} open</td>
+        <td>${{ '%.4f' % a.spend }} of ${{ '%.0f' % a.budget }}
+          <div class="bar"><i style="width:{{ [100, (a.spend / a.budget * 100) if a.budget else 0]|min }}%"></i></div></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">No apps yet.</div>{% endif %}
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Agents and their permissions</h2>
+      {% if agents %}
+      <table>
+        <tr><th>Agent</th><th>Works for</th><th>Allowed to</th></tr>
+        {% for a in agents %}
+        <tr><td><b>{{ a.name }}</b><br><span class="muted">owner {{ a.owner }}</span></td><td>{{ a.app }}</td>
+          <td>{% for s in a.scopes %}<code>{{ s }}</code> {% endfor %}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<div class="empty">No agents registered.</div>{% endif %}
+    </section>
+    <section>
+      <h2>Incidents</h2>
+      {% if incidents %}
+      <table>
+        {% for i in incidents %}
+        <tr><td><span class="pill {{ i.status }}">{{ i.status }}</span> <b>{{ i.app }}</b> · {{ i.ago }}<br>
+          <span class="muted">Cause:</span> {{ i.cause }}<br><span class="muted">Fix:</span> {{ i.fix }}
+          <ol class="tl">{% for t, msg in i.timeline %}<li>{{ t }} {{ msg }}</li>{% endfor %}</ol></td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<div class="empty">No incidents.</div>{% endif %}
+    </section>
+  </div>
+
+  <section>
+    <h2>Agent activity</h2>
+    <p class="lead">Every action an agent tried, and what the checkpoint decided.</p>
+    {% if agent_log %}
+    <table>
+      <tr><th>When</th><th>Agent</th><th>Tried to</th><th>Decision</th><th>Why</th></tr>
+      {% for r in agent_log %}
+      <tr><td class="muted">{{ r.ago }}</td><td>{{ r.actor }}</td><td>{{ r.what }}</td>
+        <td><span class="pill {{ r.decision }}">{{ r.decision }}</span></td><td class="muted">{{ r.why }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">No agent activity yet.</div>{% endif %}
+  </section>
+
+  <section>
+    <h2>Audit log</h2>
+    <table>
+      <tr><th>When</th><th>Who</th><th>Action</th><th>On</th><th>Result</th></tr>
+      {% for r in audit %}
+      <tr><td class="muted">{{ r.ago }}</td><td>{{ r.actor }}</td><td><code>{{ r.action }}</code></td>
+        <td>{{ r.target }}</td><td><span class="pill {{ r.decision }}">{{ r.decision }}</span></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</main>
+</body>
+</html>

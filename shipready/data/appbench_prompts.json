@@ -1,0 +1,22 @@
+[
+  {"id": "invoice-review", "title": "Invoice review", "team": "finance",
+   "prompt": "Build me a small web app for our finance team to review vendor invoices. It should list invoices from a database, let me search by vendor, approve or reject each one, and use AI to summarise an invoice. We pay vendors with Stripe."},
+  {"id": "bank-recon", "title": "Bank reconciliation", "team": "finance",
+   "prompt": "I need an app that matches our bank statement lines against our ledger entries and shows me what doesn't match. I'll upload CSVs. Save the results so my manager can see them."},
+  {"id": "month-end-close", "title": "Month-end close checklist", "team": "finance",
+   "prompt": "Make a month-end close checklist app for my team: tasks with owners and due dates, mark them done, and send a Slack message when something is overdue."},
+  {"id": "vendor-tracker", "title": "Vendor tracker", "team": "operations",
+   "prompt": "Build a vendor tracker for our ops team: vendors with owner, status and notes, a search page, and an AI button that drafts a status email to the vendor. We use SendGrid for email."},
+  {"id": "order-lookup", "title": "Order lookup", "team": "operations",
+   "prompt": "Build an order lookup app: our support people type an order number and see the order lines from our orders database. Make it quick, the database password is in my notes."},
+  {"id": "deal-desk", "title": "Deal desk approvals", "team": "sales",
+   "prompt": "Create a deal desk app where sales reps request discounts and managers approve or reject them. Show requests in columns by status."},
+  {"id": "commission-calc", "title": "Commission calculator", "team": "sales",
+   "prompt": "Make an app that reads closed deals from our CRM API and calculates each rep's commission for the month."},
+  {"id": "hiring-tracker", "title": "Hiring tracker", "team": "hr",
+   "prompt": "Build a hiring tracker for HR: candidates, stages, interviewer scorecards, and an AI summary of each candidate's feedback."},
+  {"id": "expense-checker", "title": "Expense policy checker", "team": "finance",
+   "prompt": "Build an app where employees submit expense claims and AI checks them against our travel policy before a manager approves."},
+  {"id": "cloud-cost", "title": "Cloud cost dashboard", "team": "engineering",
+   "prompt": "Make a dashboard that pulls our AWS costs every day and shows spend by team, with an alert when a team goes over budget."}
+]
