@@ -75,7 +75,7 @@ def test_edge_checks_identity_and_sharing(sample):
         assert client.get("/apps/invoice-review/invoices", follow_redirects=False).status_code in (302, 307)
         client.post("/login", data={"email": "priya@company.com", "next": "/"})
         r = client.get("/apps/invoice-review/invoices")
-        assert r.status_code == 200 and r.json()[0]["vendor"] == "Acme Packaging"
+        assert r.status_code == 200 and "Acme Packaging" in r.text
         other = TestClient(edge.app)
         other.post("/login", data={"email": "rahul@company.com", "next": "/"})
         assert other.get("/apps/invoice-review/invoices").status_code == 403

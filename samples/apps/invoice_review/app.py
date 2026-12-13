@@ -9,8 +9,10 @@ from markupsafe import escape
 
 app = Flask(__name__)
 
-STRIPE_KEY = "replace-me-with-a-real-key"  # noqa: S105
-OPENAI_API_KEY = "replace-me-with-a-real-key"  # noqa: S105
+# Demo only: fake values that stand in for the real keys an AI agent pastes into code.
+# shipready treats any literal value in a *_KEY variable as a leaked secret.
+STRIPE_KEY = "demo-not-a-real-key-7f3a9c2e1b8d"  # noqa: S105
+OPENAI_API_KEY = "demo-not-a-real-key-4b8e1d6a0c2f"  # noqa: S105
 DB_PATH = os.path.join(os.path.dirname(__file__), "invoices.db")
 
 STYLE = """

@@ -59,3 +59,17 @@ def test_clean_app_has_no_findings(tmp_path):
         "from flask import Flask\nfrom shipready.runtime import protect, add_healthz, vault\n"
         "app = Flask(__name__)\nprotect(app)\nadd_healthz(app)\nKEY = vault.get('K')\n")
     assert scan_app(tmp_path) == []
+
+
+def test_sql_fix_leaves_html_alone():
+    """A <select> tag in an HTML f-string is not SQL and must not be rewritten."""
+    from shipready.fix import fix_sql
+    src = (
+        'def page(opts, vendor, db):\n'
+        '    html = f"<select name=\'v\'>{opts}</select>"\n'
+        '    rows = db.execute(f"SELECT * FROM t WHERE v = \'{vendor}\'").fetchall()\n'
+        '    return html, rows\n'
+    )
+    out = fix_sql(src)
+    assert "<select name='v'>{opts}</select>" in out
+    assert "'SELECT * FROM t WHERE v = ?', (vendor,)" in out

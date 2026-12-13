@@ -47,7 +47,7 @@ def search(status: str = "active"):
 @app.post("/vendors/{vendor_id}/notify")
 def notify(vendor_id: int):
     import anthropic
-    client = anthropic.Anthropic(api_key="replace-me-with-a-real-key")
+    client = anthropic.Anthropic(api_key="demo-not-a-real-key-9c1e5f3a7b0d")
     v = dict(conn().execute("SELECT * FROM vendors WHERE id = ?", (vendor_id,)).fetchone())
     msg = client.messages.create(model="claude-3-opus-latest", max_tokens=200,
                                  messages=[{"role": "user", "content": f"Write a status email for {v}"}])

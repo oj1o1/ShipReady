@@ -241,17 +241,41 @@ def _parameterise(expr: cst.BaseExpression, placeholder: str):
     return cst.SimpleString(repr(sql)), cst.parse_expression(tuple_src)
 
 
+_SQL_START = re.compile(r"^\s*(SELECT|INSERT|UPDATE|DELETE|WITH|REPLACE)\b", re.I)
+
+
+def _looks_like_sql(expr: cst.BaseExpression) -> bool:
+    """True only when the text *starts* like a SQL statement, so HTML such as
+    '<select name=...>' or prose that mentions 'update' is never rewritten."""
+    parts = _parts(expr) or []
+    first = next((p for p in parts if isinstance(p, str)), "")
+    first = first.lstrip("'\"").lstrip()
+    return bool(_SQL_START.match(first))
+
+
+class _ExecutedNames(cst.CSTVisitor):
+    """Variables passed straight to .execute(...): only these may be rewritten."""
+
+    def __init__(self):
+        self.names: set[str] = set()
+
+    def visit_Call(self, node):
+        if _call_name(node) in ("execute",) and node.args and isinstance(node.args[0].value, cst.Name):
+            self.names.add(node.args[0].value.value)
+
+
 class _SQL(cst.CSTTransformer):
-    def __init__(self, placeholder: str):
+    def __init__(self, placeholder: str, executed: set[str] | None = None):
         self.ph = placeholder
         self.changed = False
         self.var_params: dict[str, cst.BaseExpression] = {}
+        self.executed = executed or set()
 
     def leave_Assign(self, original, updated):
         t = updated.targets[0].target
-        if isinstance(t, cst.Name) and isinstance(updated.value, (cst.BinaryOperation, cst.FormattedString)):
-            text = cst.Module([]).code_for_node(updated.value).upper()
-            if any(k in text for k in ("SELECT", "INSERT", "UPDATE", "DELETE")):
+        if (isinstance(t, cst.Name) and t.value in self.executed
+                and isinstance(updated.value, (cst.BinaryOperation, cst.FormattedString))):
+            if _looks_like_sql(updated.value):
                 res = _parameterise(updated.value, self.ph)
                 if res:
                     self.var_params[t.value] = res[1]
@@ -276,8 +300,11 @@ class _SQL(cst.CSTTransformer):
 
 def fix_sql(src: str, **_) -> str | None:
     placeholder = "%s" if re.search(r"\b(psycopg|psycopg2|pymysql|mysql)\b", src) else "?"
-    t = _SQL(placeholder)
-    new = cst.parse_module(src).visit(t)
+    module = cst.parse_module(src)
+    names = _ExecutedNames()
+    module.visit(names)
+    t = _SQL(placeholder, names.names)
+    new = module.visit(t)
     return new.code if t.changed else None
 
 

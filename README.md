@@ -18,7 +18,7 @@ $ shipready demo
 2. She tells her agent: "Make this ready to share with Finance"
    shipready: Your app 'invoice-review' is ready to share. Here's what I did:
      ✓ The app talks to an AI model directly with its own key. I routed it through the company AI gateway…
-     ✓ A Stripe live key is written into the code… I moved it into the company vault.
+     ✓ A secret is written into the code… I moved it into the company vault.
      ✓ A search box could be used to read or change data it shouldn't… I rewrote the query the safe way.
      ✓ Anyone who finds the link can open this app… I added company sign-in.
      ✓ The app uses an old version of flask with a known security hole. I updated it to 2.2.5.
@@ -66,7 +66,7 @@ Every line above is produced by running code in this repo, not a mock-up.
 pip install -e ".[mcp,dev]"
 shipready demo                 # the full story above, about 20 seconds
 shipready demo --serve         # then browse: edge on :8080 (sign in as Priya), IT console on :8090
-pytest                         # 22 tests: scanning, fixes, rollback of bad fixes, deploys, ops, agents, edge
+pytest                         # 23 tests: scanning, fixes, rollback of bad fixes, deploys, ops, agents, edge
 ```
 
 Make your own app ready:
